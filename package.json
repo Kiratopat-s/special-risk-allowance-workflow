@@ -43,7 +43,7 @@
     "exceljs": "^4.4.0",
     "lucide-react": "^1.45.0",
     "motion": "12.43.0",
-    "next": "16.4.1",
+    "next": "16.4.5",
     "next-auth": "5.0.0-beta.32",
     "next-themes": "^0.4.6",
     "nodemailer": "^10.0.9",
@@ -86,6 +86,13 @@
   ],
   "overrides": {
     "deepmerge-ts": "^8.0.2",
-    "mysql2": "^3.24.4"
+    "mysql2": "^3.24.4",
+    "effect": "^3.22.1",
+    "glob": "^14.0.6",
+    "unzipper": "^0.12.4",
+    "uuid": "^11.1.1",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
