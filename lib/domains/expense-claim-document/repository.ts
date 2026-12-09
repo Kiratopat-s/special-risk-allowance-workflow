@@ -284,7 +284,9 @@ export const expenseClaimDocumentRepository = {
 					osw.posted_by_user_id = ${userId}
 					OR EXISTS (
 						SELECT 1
-						FROM jsonb_array_elements(COALESCE(osw.employee_list, '[]'::jsonb)) AS emp
+						FROM jsonb_array_elements(
+							CASE WHEN jsonb_typeof(osw.employee_list) = 'array' THEN osw.employee_list ELSE '[]'::jsonb END
+						) AS emp
 						WHERE emp->>'userId' = ${userId}
 					)
 				)

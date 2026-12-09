@@ -28,17 +28,23 @@ export const offSiteWorkEmployeeRepository = {
               'departmentId', u.department_id,
               'departmentName', COALESCE(NULLIF(d.short_name, ''), d.name)
             ) ELSE emp END ORDER BY ordinal
-        ) FROM jsonb_array_elements(osw.employee_list) WITH ORDINALITY AS entries(emp, ordinal)
+        ) FROM jsonb_array_elements(
+          CASE WHEN jsonb_typeof(osw.employee_list) = 'array' THEN osw.employee_list ELSE '[]'::jsonb END
+        ) WITH ORDINALITY AS entries(emp, ordinal)
       ), updated_at = CURRENT_TIMESTAMP
       FROM users AS u LEFT JOIN departments AS d ON d.id = u.department_id
       WHERE u.id = ${userId} AND u.status = 'ACTIVE' AND u.employee_id IS NOT NULL
         AND osw.deleted_at IS NULL AND jsonb_typeof(osw.employee_list) = 'array'
         AND EXISTS (
-          SELECT 1 FROM jsonb_array_elements(osw.employee_list) AS emp
+          SELECT 1 FROM jsonb_array_elements(
+            CASE WHEN jsonb_typeof(osw.employee_list) = 'array' THEN osw.employee_list ELSE '[]'::jsonb END
+          ) AS emp
           WHERE NULLIF(emp->>'userId', '') IS NULL AND emp->>'employeeId' = u.employee_id
         )
         AND NOT EXISTS (
-          SELECT 1 FROM jsonb_array_elements(osw.employee_list) AS emp WHERE emp->>'userId' = u.id
+          SELECT 1 FROM jsonb_array_elements(
+            CASE WHEN jsonb_typeof(osw.employee_list) = 'array' THEN osw.employee_list ELSE '[]'::jsonb END
+          ) AS emp WHERE emp->>'userId' = u.id
         )
     `;
   },

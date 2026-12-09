@@ -64,11 +64,15 @@ export const expenseClaimDocumentService = {
     ): Promise<Result<EligibleOffSiteWorkOption[]>> {
         const linked = await offSiteWorkEmployeeService.linkForUser(userId);
         if (!linked.success) return linked;
-        const options = await expenseClaimDocumentRepository.findEligibleOffSiteWorksForUser(
-            userId,
-            month
-        );
-        return success(options);
+        try {
+            const options = await expenseClaimDocumentRepository.findEligibleOffSiteWorksForUser(
+                userId,
+                month
+            );
+            return success(options);
+        } catch {
+            return error("โหลดคำสั่งปฏิบัติงานไม่สำเร็จ กรุณาลองอีกครั้ง", "ELIGIBLE_OFF_SITE_WORKS_FAILED");
+        }
     },
 
     /**

@@ -158,3 +158,46 @@ describe.sequential("document number reuse after soft delete", () => {
     expect(await prisma.offSiteWork.count({ where: { id: "TZ-REUSE" } })).toBe(2);
   });
 });
+
+describe.sequential("scalar employee_list tolerance", () => {
+  it("treats scalar employee_list as empty without breaking eligible lookup", async () => {
+    const signup = await userService.syncFromKeycloak({ id: "scalar-user", keycloakId: "scalar-user", email: "scalar@example.test", firstName: "สเกลาร์", lastName: "ทดสอบ", employeeId: "200001" });
+    if (!signup.success) throw Error(signup.error);
+
+    for (const id of ["osw-valid", "osw-was-match"]) {
+      const created = await offSiteWorkService.create({ id, ...base, employeeList: [pending("200001")] }, "author");
+      if (!created.success) throw Error(created.error);
+    }
+    for (const id of ["osw-scalar-string", "osw-scalar-null"]) {
+      const created = await offSiteWorkService.create({ id, ...base }, "author");
+      if (!created.success) throw Error(created.error);
+    }
+
+    // Prisma cannot write JSON scalars; inject them like a legacy/ops import would.
+    const client = new Client({ connectionString: process.env.OSW_TEST_DATABASE_URL });
+    try {
+      await client.connect();
+      await client.query(`UPDATE off_site_works SET employee_list = '"oops"'::jsonb WHERE id = 'osw-scalar-string'`);
+      await client.query(`UPDATE off_site_works SET employee_list = 'null'::jsonb WHERE id = 'osw-scalar-null'`);
+      await client.query(`UPDATE off_site_works SET employee_list = 'null'::jsonb WHERE id = 'osw-was-match'`);
+    } finally {
+      await client.end();
+    }
+
+    const options = await expenseClaimDocumentService.listEligibleOffSiteWorksForUser(signup.data.id, new Date("2026-09-01"));
+    if (!options.success) throw Error(options.error);
+    const ids = options.data.map((item) => item.id);
+    expect(ids).toContain("osw-valid");
+    expect(ids).not.toContain("osw-scalar-string");
+    expect(ids).not.toContain("osw-scalar-null");
+    expect(ids).not.toContain("osw-was-match");
+
+    expect(await offSiteWorkEmployeeService.linkForUser(signup.data.id)).toMatchObject({ success: true, data: 0 });
+
+    for (const id of ["osw-scalar-string", "osw-scalar-null"]) {
+      const detail = await offSiteWorkService.getById(id);
+      if (!detail.success) throw Error(detail.error);
+      expect(detail.data.employeeList).toBeNull();
+    }
+  });
+});

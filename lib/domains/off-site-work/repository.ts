@@ -14,6 +14,7 @@ import type {
   UpdateOffSiteWorkInput,
   OffSiteWorkFilterCriteria,
 } from "./types";
+import { toEmployeeListItem } from "./types";
 import type { PaginatedResult } from "@/lib/shared/types";
 import { sanitizeStrings } from "@/lib/shared/sanitize";
 
@@ -51,7 +52,9 @@ export const offSiteWorkRepository = {
     const result = await prisma.offSiteWork.findFirst({
       where: { id, deletedAt: null },
     });
-    return result as OffSiteWorkEntity | null;
+    return result
+      ? { ...result, employeeList: toEmployeeListItem(result.employeeList) } as OffSiteWorkEntity
+      : null;
   },
 
   /**
@@ -66,7 +69,9 @@ export const offSiteWorkRepository = {
         leaderUser: { select: leaderUserSelect },
       },
     });
-    return result as OffSiteWorkWithRelations | null;
+    return result
+      ? { ...result, employeeList: toEmployeeListItem(result.employeeList) } as OffSiteWorkWithRelations
+      : null;
   },
 
   /**
@@ -246,7 +251,7 @@ export const offSiteWorkRepository = {
     const totalPages = Math.ceil(total / pageSize);
 
     return {
-      data: data as OffSiteWorkWithRelations[],
+      data: data.map((row) => ({ ...row, employeeList: toEmployeeListItem(row.employeeList) })) as OffSiteWorkWithRelations[],
       pagination: {
         page,
         pageSize,
@@ -274,7 +279,7 @@ export const offSiteWorkRepository = {
       orderBy: { postedAt: "desc" },
       take: limit,
     });
-    return result as OffSiteWorkWithRelations[];
+    return result.map((row) => ({ ...row, employeeList: toEmployeeListItem(row.employeeList) })) as OffSiteWorkWithRelations[];
   },
 
   /**
