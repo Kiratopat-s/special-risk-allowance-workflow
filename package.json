@@ -86,13 +86,13 @@
   ],
   "overrides": {
     "deepmerge-ts": "^8.0.2",
-    "mysql2": "^3.24.4",
+    "mysql2": "^3.25.0",
     "effect": "^3.22.1",
-    "glob": "^14.0.6",
+    "glob": "^15.0.14",
     "unzipper": "^0.12.4",
     "uuid": "^11.1.1",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.8"
+      "minimatch": "^11.0.25"
     }
   }
 }
